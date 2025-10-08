@@ -1,0 +1,153 @@
+ /* Variables de color */
+    :root {
+      --verde-limon: #32CD32;
+      --verde-limon-oscuro: #228B22;
+      --blanco: #FFFFFF;
+      --negro: #000000;
+      --gris-claro: #F5F5F5;
+      --gris-oscuro: #333333;
+      --gris-medio: #666666;
+    }
+
+    /* Estilos generales */
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: var(--negro);
+      color: var(--blanco);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      background-image: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)), 
+                        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23228B22" opacity="0.1"/></svg>');
+      background-size: 20px 20px;
+    }
+
+    .container {
+      max-width: 420px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 2.5rem;
+      border: 1px solid #e1e1e1;
+      border-radius: 12px;
+      background: var(--blanco);
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      color: var(--negro);
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 1.8rem;
+      color: var(--verde-limon-oscuro);
+      font-size: 1.8rem;
+      font-weight: 700;
+    }
+
+    label {
+      display: block;
+      margin: 0.8rem 0 0.3rem;
+      font-weight: 600;
+      color: var(--gris-oscuro);
+    }
+
+    input {
+      width: 100%;
+      padding: 0.8rem;
+      border: 2px solid #e1e1e1;
+      border-radius: 8px;
+      font-size: 1rem;
+      transition: all 0.3s ease;
+    }
+
+    input:focus {
+      border-color: var(--verde-limon);
+      outline: none;
+      box-shadow: 0 0 0 3px rgba(50, 205, 50, 0.2);
+    }
+
+    button {
+      margin-top: 1.2rem;
+      padding: 0.8rem 1rem;
+      width: 100%;
+      border: 0;
+      border-radius: 8px;
+      background: var(--verde-limon-oscuro);
+      color: var(--blanco);
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    button:hover {
+      background: var(--verde-limon);
+      transform: translateY(-2px);
+      box-shadow: 0 5px 15px rgba(34, 139, 34, 0.3);
+    }
+
+    #loginMsg {
+      margin-top: 1rem;
+      color: var(--gris-medio);
+      text-align: center;
+      font-size: 0.9rem;
+    }
+
+    .logo {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .logo h2 {
+      color: var(--verde-limon-oscuro);
+      font-size: 2rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .logo p {
+      color: var(--gris-oscuro);
+      font-size: 0.9rem;
+      margin-top: 0.3rem;
+    }
+
+    .links {
+      text-align: center;
+      margin-top: 1.5rem;
+      font-size: 0.9rem;
+    }
+
+    .links a {
+      color: var(--verde-limon-oscuro);
+      text-decoration: none;
+      transition: color 0.3s ease;
+      font-weight: 600;
+    }
+
+    .links a:hover {
+      color: var(--verde-limon);
+      text-decoration: underline;
+    }
+
+    /* Responsive */
+    @media (max-width: 480px) {
+      .container {
+        padding: 2rem 1.5rem;
+      }
+      
+      h1 {
+        font-size: 1.6rem;
+      }
+    }
+    body{
+        background-image: url('../img/adult-1850925.jpg');
+        background-size: cover;
+        background-position: center;
+    }

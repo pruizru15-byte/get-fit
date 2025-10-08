@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Pagos - GET FIT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <link rel="stylesheet" href="assets/css/pagos.css" />
+</head>
+<body>
+
+  <div class="app-layout">
+    <!-- BARRA LATERAL -->
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-header">
+          <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 12h2" stroke="var(--brand-green)"></path><path d="M20 12h2" stroke="var(--brand-green)"></path><path d="M6 12h12" stroke="var(--brand-green)"></path><path d="M6 12v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="var(--brand-green)"></path><path d="M6 12v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="var(--brand-green)"></path>
+          </svg>
+          <span class="logo-text">GET FIT</span>
+        </div>
+        <nav class="sidebar-nav">
+          <a href="clientes.html" class="nav-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="link-text">Clientes</span>
+          </a>
+          <a href="pagos.html" class="nav-link active">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            <span class="link-text">Pagos</span>
+          </a>
+          <a href="membresias.html" class="nav-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 3.5a2.12 2.12 0 0 1 3 0L12 8.5l5.5-5.5a2.12 2.12 0 0 1 3 0c.94.94.94 2.46 0 3.4L12 15l-8.5-8.5c-.94-.94-.94-2.46 0-3.4Z"/><path d="m12 15 8.5 8.5"/><path d="M12 15 3.5 23.5"/></svg>
+            <span class="link-text">Membresías</span>
+          </a>
+          <a href="asistencia.html" class="nav-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="m9 14 2 2 4-4"/></svg>
+            <span class="link-text">Asistencias</span>
+          </a>
+          <a href="reportes.html" class="nav-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+            <span class="link-text">Reportes</span>
+          </a>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <a href="#" id="btnSalir" class="nav-link">
+          <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+          <span class="link-text">Salir</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+      <div class="filter-bar">
+        <h1>Pagos</h1>
+        <div class="filter-buttons">
+          <button id="btnNuevoPago" class="btn primary">Nuevo Pago</button>
+        </div>
+      </div>
+      <p class="muted">Registra pagos de membresías con seguimiento automático de deudas y comprobantes.</p>
+
+      <!-- Formulario nuevo pago -->
+      <section id="formSection" class="card hidden">
+        <h3>Registrar Nuevo Pago</h3>
+        <form id="formPago">
+          <div class="payment-form">
+            <div>
+              <label for="id_cliente">Cliente</label>
+              <select id="id_cliente" required>
+                <option value="">Seleccionar cliente...</option>
+              </select>
+            </div>
+            <div>
+              <button type="button" id="btnCargarInfo" class="btn">Cargar Información</button>
+            </div>
+          </div>
+
+          <div id="paymentInfo" class="payment-info hidden">
+            <h4>Información de Pago</h4>
+            <div class="payment-form">
+              <div>
+                <label>Membresía</label>
+                <input id="membresia_nombre" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Monto Total (S/)</label>
+                <input id="monto_total" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Ya Pagado (S/)</label>
+                <input id="total_pagado" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Monto Pendiente (S/)</label>
+                <input id="monto_pendiente" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Monto a Pagar (S/)</label>
+                <input id="monto_pagado" type="number" step="0.01" min="0" required>
+              </div>
+              <div>
+                <label>Quedará Debiendo (S/)</label>
+                <input id="quedara_debiendo" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Fecha Inicio</label>
+                <input id="fecha_inicio" type="text" class="readonly-field" readonly>
+              </div>
+              <div>
+                <label>Fecha Fin</label>
+                <input id="fecha_fin" type="text" class="readonly-field" readonly>
+              </div>
+              <div class="full-width">
+                <label>Tiempo Restante</label>
+                <input id="tiempo_restante" type="text" class="readonly-field" readonly>
+              </div>
+              <div class="full-width">
+                <label>Comprobante de Pago (Solo imágenes)</label>
+                <input id="comprobante" type="file" accept=".jpg,.jpeg,.png,.gif,.bmp,.webp">
+              </div>
+            </div>
+            <div style="margin-top: 1rem;">
+              <button type="submit" class="btn primary">Registrar Pago</button>
+              <button type="button" id="btnCancelar" class="btn">Cancelar</button>
+            </div>
+          </div>
+        </form>
+        <div id="msg" class="muted"></div>
+        
+      </section>
+
+      <!-- Filtros y búsqueda -->
+      <section class="card">
+        <div class="filter-bar">
+          <div class="filter-inputs">
+            <div class="input-with-icon">
+              <svg class="icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16"><path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/></svg>
+              <input id="q" placeholder="Buscar por cliente o membresía..." />
+            </div>
+            <input id="filtroCliente" placeholder="ID del cliente (opcional)" />
+          </div>
+          <div class="filter-buttons">
+            <button id="btnBuscar" class="btn">Buscar</button>
+            <button id="btnLimpiar" class="btn">Limpiar</button>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Cliente</th>
+              <th>Membresía</th>
+              <th>Monto Total</th>
+              <th>Monto Pagado</th>
+              <th>Monto Pendiente</th>
+              <th>Fecha de Pago</th>
+              <th>Estado y Acciones</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            <tr><td colspan="8" style="text-align:center; padding: 2rem;">Cargando...</td></tr>
+          </tbody>
+        </table>
+
+        <div class="pagination-controls">
+          <span id="pageInfo" class="muted"></span>
+          <div>
+            <button id="prev" class="btn">« Anterior</button>
+            <button id="next" class="btn">Siguiente »</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal para ver comprobante -->
+  <div id="comprobanteModal" class="modal-overlay">
+    <div class="modal-container">
+      <div class="modal-header">
+        <h3 id="modalTitle">Comprobante de Pago</h3>
+        <button id="btnCerrarModal" class="btn">×</button>
+      </div>
+      <div id="modalContent">
+        <!-- Contenido del modal se carga dinámicamente -->
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/pagos.js"></script>
+</body>
+</html>

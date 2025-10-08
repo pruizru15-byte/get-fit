@@ -1,0 +1,96 @@
+<!-- Reportes page -->
+ <!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Reportes</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="assets/css/styles.css" />
+  <style>
+    .container{max-width:1200px;margin:2rem auto;padding:0 1rem}
+    header{display:flex;gap:1rem;align-items:center;justify-content:space-between;margin:1rem 0}
+    .actions{display:flex;gap:.5rem;flex-wrap:wrap}
+    .btn{padding:.5rem .8rem;border:0;border-radius:8px;cursor:pointer;background:#eef2f7}
+    .btn.primary{background:#1e88e5;color:#fff}
+    .grid{display:grid;gap:1rem;grid-template-columns:repeat(2,1fr)}
+    @media (max-width:900px){ .grid{grid-template-columns:1fr} }
+    .card{background:#fff;border-radius:12px;padding:1rem;box-shadow:0 6px 20px rgba(0,0,0,.06)}
+    .card h3{margin:0 0 .5rem}
+    .muted{color:#6b7280}
+    table{width:100%;border-collapse:collapse;margin-top:.5rem}
+    th,td{border:1px solid #eee;padding:.6rem;text-align:left}
+    .empty{padding:.6rem;color:#6b7280;font-style:italic}
+  </style>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <main class="container">
+    <header>
+      <nav class="actions">
+        <a href="clientes.html" class="btn">Clientes</a>
+        <a href="pagos.html" class="btn">Pagos</a>
+        <a href="membresias.html" class="btn">Membresías</a>
+        <a href="asistencia.html" class="btn">Asistencias</a>
+        <a href="reportes.html" class="btn primary">Reportes</a>
+      </nav>
+      <div class="actions">
+        <button id="btnActualizar" class="btn">🔄 Actualizar</button>
+        <button id="btnSalir" class="btn">Salir</button>
+      </div>
+    </header>
+
+    <h1>Reportes</h1>
+    <p class="muted">Indicadores clave para tomar decisiones.</p>
+
+    <section class="grid" style="margin-top:1rem">
+      <!-- Botón de diagnóstico -->
+      <div style="grid-column: 1 / -1; margin-bottom: 1rem;">
+        <button id="btnDiagnostico" class="btn" style="background: #f59e0b; color: white;">
+          🔍 Diagnóstico Chart.js
+        </button>
+        <span id="diagnosticoInfo" style="margin-left: 1rem; color: #6b7280;"></span>
+      </div>
+      
+      <div class="card">
+        <h3>Ingresos por mes</h3>
+        <canvas id="chPagosMes" height="140"></canvas>
+        <div id="stPagosMes" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Ingresos por membresía</h3>
+        <canvas id="chIngresosMemb" height="140"></canvas>
+        <div id="stIngresosMemb" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Membresías activas</h3>
+        <canvas id="chMembActivas" height="140"></canvas>
+        <div id="stMembActivas" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Clientes nuevos por mes</h3>
+        <canvas id="chClientesNuevos" height="140"></canvas>
+        <div id="stClientesNuevos" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Top 10 clientes por asistencia</h3>
+        <canvas id="chAsisCliente" height="180"></canvas>
+        <div id="stAsisCliente" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3>Pagos pendientes</h3>
+        <div id="tbPendientesHost">
+          <div class="empty">Cargando…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="js/reportes.js"></script>
+</body>
+</html>

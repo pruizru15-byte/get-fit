@@ -1,0 +1,40 @@
+<!-- Login + Dashboard básico -->
+<!doctype html>
+<html lang="es">
+
+<head>
+  <meta charset="utf-8" />
+  <title>Login • GetFit</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="assets/css/auth.css" />
+</head>
+
+<body>
+  <main class="container">
+    <div class="logo">
+      <h2>GetFit</h2>
+      <p>Tu camino hacia una vida más saludable</p>
+    </div>
+    
+    <!-- Formulario de Login -->
+    <form id="loginForm">
+      <input type="email" name="email" placeholder="Email" required>
+      <input type="password" name="password" placeholder="Contraseña" required>
+      <button type="submit">Iniciar Sesión</button>
+      <a href="#" id="forgotPassword">¿Olvidaste tu contraseña?</a>
+    </form>
+
+    <!-- Formulario de Recuperar Contraseña (oculto inicialmente) -->
+    <form id="forgotPasswordForm" style="display: none;">
+      <input type="email" name="email" placeholder="Email" required>
+      <button type="submit">Enviar</button>
+      <button type="button" id="backToLogin">Volver al login</button>
+    </form>
+    
+    <div id="loginMsg"></div>
+  </main>
+  
+  <script type="module" src="js/auth.js"></script>
+</body>
+
+</html>
