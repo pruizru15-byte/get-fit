@@ -10,6 +10,7 @@
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
   <link rel="stylesheet" href="assets/css/styles.css" />
   <link rel="stylesheet" href="assets/css/pagos.css" />
+  <link rel="stylesheet" href="assets/css/dashboard.css" />
 </head>
 <body>
 
@@ -21,7 +22,7 @@
           <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h2" stroke="var(--brand-green)"></path><path d="M20 12h2" stroke="var(--brand-green)"></path><path d="M6 12h12" stroke="var(--brand-green)"></path><path d="M6 12v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="var(--brand-green)"></path><path d="M6 12v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="var(--brand-green)"></path>
           </svg>
-          <span class="logo-text">GET FIT</span>
+          <a href="dashboard.html"><span class="logo-text">GET FIT</span></a>
         </div>
         <nav class="sidebar-nav">
           <a href="clientes.html" class="nav-link">
@@ -58,12 +59,18 @@
     <main class="main-content">
       <div class="filter-bar">
         <h1>Pagos</h1>
+        
         <div class="filter-buttons">
           <button id="btnNuevoPago" class="btn primary">Nuevo Pago</button>
         </div>
       </div>
       <p class="muted">Registra pagos de membresías con seguimiento automático de deudas y comprobantes.</p>
-
+            <!-- Resumen KPIs de Pagos -->
+      <section id="pagosSummary" class="card" style="margin-bottom:1rem;">
+        <div id="pagosSummaryHost" class="shortcuts">
+          <div class="shortcut">Cargando resumen...</div>
+        </div>
+      </section>
       <!-- Formulario nuevo pago -->
       <section id="formSection" class="card hidden">
         <h3>Registrar Nuevo Pago</h3>
@@ -134,6 +141,8 @@
         
       </section>
 
+
+
       <!-- Filtros y búsqueda -->
       <section class="card">
         <div class="filter-bar">
@@ -180,10 +189,10 @@
 
   <!-- Modal para ver comprobante -->
   <div id="comprobanteModal" class="modal-overlay">
-    <div class="modal-container">
+    <div class="modal-content">
+      <button id="btnCerrarModal" class="modal-close" aria-label="Cerrar">×</button>
       <div class="modal-header">
         <h3 id="modalTitle">Comprobante de Pago</h3>
-        <button id="btnCerrarModal" class="btn">×</button>
       </div>
       <div id="modalContent">
         <!-- Contenido del modal se carga dinámicamente -->

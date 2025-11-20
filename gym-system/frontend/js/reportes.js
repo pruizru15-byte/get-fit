@@ -1,407 +1,441 @@
-// Reportes module
-import { authFetch, setToken, getToken } from './api.js';
+import { authFetch, getToken, validateToken, setToken, logoutAPI } from './api.js';
 
-const token = getToken();
-if (!token) { alert('Sesión no válida. Inicia sesión.'); window.location.href = 'index.html'; }
+// Paleta de colores agradable y consistente para todos los gráficos
+const PALETTE = [
+	'#60A5FA', // azul
+	'#34D399', // verde
+	'#FBBF24', // amarillo/ámbar
+	'#FB7185', // rosa claro
+	'#A78BFA', // morado
+	'#60A5FA', // azul alterno
+	'#F97316', // naranja
+	'#06B6D4', // cian
+	'#10B981', // esmeralda
+	'#EF4444'  // rojo
+];
 
-document.getElementById('btnSalir').onclick = () => { setToken(null); window.location.href = 'index.html'; };
-
-// Botón actualizar reportes
-document.getElementById('btnActualizar').onclick = async () => {
-  await loadAllReports();
-};
-
-// Botón diagnóstico Chart.js
-document.getElementById('btnDiagnostico').onclick = () => {
-  const totalInstances = Object.keys(Chart.instances || {}).length;
-  const localInstances = Object.keys(chartInstances).length;
-  const info = `Instancias globales: ${totalInstances}, Locales: ${localInstances}`;
-  
-  document.getElementById('diagnosticoInfo').textContent = info;
-  
-  console.log('=== DIAGNÓSTICO CHART.JS ===');
-  console.log(`Total instancias globales: ${totalInstances}`);
-  console.log(`Total instancias locales: ${localInstances}`);
-  console.log('Instancias globales:', Chart.instances);
-  console.log('Instancias locales:', chartInstances);
-  console.log('================================');
-};
-
-const FMT = new Intl.NumberFormat('es-PE', { style:'currency', currency:'PEN' });
-
-// Almacenar referencias a los gráficos para poder destruirlos
-const chartInstances = {};
-
-// Función para recrear un canvas completamente
-function recreateCanvas(canvasId) {
-  const canvas = document.getElementById(canvasId);
-  if (!canvas) return null;
-  
-  const parent = canvas.parentNode;
-  
-  // Eliminar completamente el canvas anterior
-  parent.removeChild(canvas);
-  
-  // Crear un nuevo canvas desde cero
-  const newCanvas = document.createElement('canvas');
-  newCanvas.id = canvasId;
-  newCanvas.height = 140;
-  newCanvas.width = 400;
-  newCanvas.style.maxHeight = '140px';
-  
-  // Agregar el nuevo canvas
-  parent.appendChild(newCanvas);
-  
-  // Forzar limpieza del contexto
-  const ctx = newCanvas.getContext('2d');
-  ctx.clearRect(0, 0, newCanvas.width, newCanvas.height);
-  
-  return newCanvas;
+function paletteFor(n) {
+	// devuelve una lista de n colores rotando sobre PALETTE
+	const out = [];
+	for (let i = 0; i < n; i++) out.push(PALETTE[i % PALETTE.length]);
+	return out;
 }
 
-// Helpers Chart.js - versión más agresiva
-function makeChart(canvasId, type, labels, datasetLabel, data) {
-  console.log(`Creando gráfico ${type} para ${canvasId}`);
-  
-  // Paso 1: Destruir CUALQUIER instancia existente de Chart.js en todo el documento
-  Object.values(Chart.instances || {}).forEach(chart => {
-    if (chart && chart.canvas && chart.canvas.id === canvasId) {
-      console.log(`Destruyendo instancia existente de ${canvasId}`);
-      chart.destroy();
-    }
-  });
-  
-  // Paso 2: Limpiar nuestro registro local
-  if (chartInstances[canvasId]) {
-    console.log(`Destruyendo referencia local de ${canvasId}`);
-    try {
-      chartInstances[canvasId].destroy();
-    } catch (e) {
-      console.warn(`Error destruyendo ${canvasId}:`, e);
-    }
-    delete chartInstances[canvasId];
-  }
-  
-  // Paso 3: Recrear completamente el canvas
-  const canvas = recreateCanvas(canvasId);
-  if (!canvas) {
-    console.error(`No se pudo recrear canvas ${canvasId}`);
-    return null;
-  }
-  
-  // Paso 4: Esperar un tick del navegador
-  setTimeout(() => {
-    const ctx = canvas.getContext('2d');
-    
-    // Configuración específica para gráficos de barras
-    const config = {
-      type,
-      data: {
-        labels,
-        datasets: [{
-          label: datasetLabel,
-          data,
-          backgroundColor: type === 'pie' || type === 'doughnut' ? [
-            '#ff6384', '#36a2eb', '#ffce56', '#4bc0c0', '#9966ff', '#ff9f40',
-            '#ff9999', '#66b3ff', '#99ff99', '#ffcc99'
-          ] : '#36a2eb',
-          borderColor: '#36a2eb',
-          borderWidth: 1
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        animation: false, // Deshabilitar animaciones que pueden causar problemas
-        plugins: {
-          legend: { 
-            display: type !== 'bar' || datasetLabel !== '',
-            position: 'top'
-          },
-          tooltip: { enabled: true }
-        },
-        scales: (type === 'pie' || type === 'doughnut') ? {} : {
-          x: { 
-            ticks: { autoSkip: true, maxRotation: 0 },
-            grid: { display: false }
-          },
-          y: { 
-            beginAtZero: true,
-            grid: { display: true }
-          }
-        }
-      }
-    };
-    
-    // Crear el gráfico
-    try {
-      const chart = new Chart(ctx, config);
-      chartInstances[canvasId] = chart;
-      console.log(`Gráfico ${canvasId} creado exitosamente`);
-    } catch (error) {
-      console.error(`Error creando gráfico ${canvasId}:`, error);
-    }
-  }, 50);
-  
-  return null; // No retornamos la instancia inmediatamente
-}
-function setStatus(id, text){ const el=document.getElementById(id); if(el) el.textContent = text; }
-function safeSum(arr){ return arr.reduce((a,b)=> a + (Number(b)||0), 0); }
+let charts = {};
 
-// Función para limpiar todos los gráficos - versión ultra agresiva
-function destroyAllCharts() {
-  console.log('Iniciando destrucción total de gráficos...');
-  
-  // Método 1: Destruir usando nuestras referencias
-  Object.keys(chartInstances).forEach(canvasId => {
-    const chart = chartInstances[canvasId];
-    if (chart && typeof chart.destroy === 'function') {
-      try {
-        console.log(`Destruyendo gráfico local: ${canvasId}`);
-        chart.destroy();
-      } catch (e) {
-        console.warn(`Error destruyendo gráfico local ${canvasId}:`, e);
-      }
-    }
-    delete chartInstances[canvasId];
-  });
-  
-  // Método 2: Destruir TODAS las instancias de Chart.js globalmente
-  if (typeof Chart !== 'undefined' && Chart.instances) {
-    Object.keys(Chart.instances).forEach(key => {
-      const chart = Chart.instances[key];
-      if (chart && typeof chart.destroy === 'function') {
-        try {
-          console.log(`Destruyendo instancia global de Chart.js: ${key}`);
-          chart.destroy();
-        } catch (e) {
-          console.warn(`Error destruyendo instancia global ${key}:`, e);
-        }
-      }
-    });
-  }
-  
-  // Método 3: Limpiar canvas específicos directamente
-  const canvasElements = ['chPagosMes', 'chIngresosMemb', 'chMembActivas', 'chClientesNuevos', 'chAsisCliente'];
-  canvasElements.forEach(canvasId => {
-    const canvas = document.getElementById(canvasId);
-    if (canvas) {
-      // Intentar obtener chart usando Chart.getChart
-      const chart = Chart.getChart(canvas);
-      if (chart) {
-        try {
-          console.log(`Destruyendo chart directo: ${canvasId}`);
-          chart.destroy();
-        } catch (e) {
-          console.warn(`Error destruyendo chart directo ${canvasId}:`, e);
-        }
-      }
-      
-      // Limpiar contexto manualmente
-      const ctx = canvas.getContext('2d');
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      // Resetear tamaño del canvas
-      canvas.width = canvas.width;
-      canvas.height = canvas.height;
-    }
-  });
-  
-  // Método 4: Limpiar registro interno de Chart.js
-  if (typeof Chart !== 'undefined') {
-    Chart.instances = {};
-    Chart.registry = Chart.registry || {};
-  }
-  
-  console.log('Destrucción total completada');
+function numberS(v) { return Number(v || 0); }
+function formatSoles(n) { return `S/ ${Number(n || 0).toFixed(2)}`; }
+async function safeJson(res) { try { return await res.json(); } catch { return null; } }
+
+async function loadPagosPorMes() {
+	const res = await authFetch('/reportes/pagos_por_mes');
+	const data = await safeJson(res);
+	if (!res.ok) throw new Error(data?.error || 'Error cargando pagos por mes');
+
+	// El endpoint puede devolver lista o {mensaje, datos: []}
+	const rows = Array.isArray(data) ? data : (data.datos || []);
+	const labels = rows.map(r => r.mes);
+	const totals = rows.map(r => numberS(r.total_pagos));
+	const count = rows.map(r => numberS(r.cantidad_pagos));
+
+	const ctx = document.getElementById('chPagosMes');
+	if (!ctx) return;
+	charts.pagosMes && charts.pagosMes.destroy();
+	charts.pagosMes = new Chart(ctx, {
+		type: 'bar',
+		data: {
+			labels,
+			datasets: [
+				{ label: 'Ingresos (S/)', data: totals, backgroundColor: paletteFor(totals.length).map(c => c + '66'), borderColor: PALETTE[0] },
+				{ label: 'Pagos', data: count, type: 'line', borderColor: PALETTE[1], backgroundColor: 'transparent', yAxisID: 'y1' }
+			]
+		},
+		options: {
+			responsive: true,
+			plugins: { legend: { labels: { color: '#F5F5F5' } } },
+			scales: {
+				x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } },
+				y: { ticks: { color: '#F5F5F5', callback: v => `S/ ${v}` }, grid: { color: '#333' } },
+				y1: { position: 'right', ticks: { color: '#F5F5F5' }, grid: { drawOnChartArea: false } }
+			}
+		}
+	});
+
+	const st = document.getElementById('stPagosMes');
+	if (st) st.textContent = `Total meses: ${labels.length} · Ingreso acumulado: ${formatSoles(totals.reduce((a, b) => a + b, 0))}`;
 }
 
-// Variable para evitar ejecuciones múltiples
-let isLoading = false;
+async function loadAsistenciasPorPeriodo(fechaInicio, fechaFin) {
+	// If no dates provided, call endpoint without params to use backend default
+	const qs = [];
+	if (fechaInicio) qs.push(`fecha_inicio=${encodeURIComponent(fechaInicio)}`);
+	if (fechaFin) qs.push(`fecha_fin=${encodeURIComponent(fechaFin)}`);
+	const url = `/reportes/asistencias_por_periodo${qs.length ? ('?' + qs.join('&')) : ''}`;
+	const res = await authFetch(url);
+	const data = await safeJson(res);
+	if (!res.ok) { console.error('Error cargando asistencias por periodo', data); return; }
 
-// 1) Ingresos por mes
-async function loadPagosPorMes(){
-  try {
-    const r = await authFetch('/reportes/pagos_por_mes');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{mes:'YYYY-MM', total_pagos:Number}]
-    const labels = json.map(x => x.mes);
-    const data = json.map(x => x.total_pagos);
-    makeChart('chPagosMes', 'bar', labels, 'Ingresos (S/)', data);
-    setStatus('stPagosMes', `Total: ${FMT.format(safeSum(data))}`);
-  } catch {
-    setStatus('stPagosMes', 'No disponible');
-  }
+	const rows = Array.isArray(data) ? data : [];
+	const labels = rows.map(r => r.fecha);
+	const counts = rows.map(r => numberS(r.cantidad));
+
+	const ctx = document.getElementById('chAsistenciasPeriodo');
+	if (!ctx) return;
+	charts.asistenciasPeriodo && charts.asistenciasPeriodo.destroy();
+	charts.asistenciasPeriodo = new Chart(ctx, {
+		type: 'bar',
+		data: { labels, datasets: [{ label: 'Asistencias', data: counts, backgroundColor: paletteFor(counts.length).map(c => c + '66'), borderColor: PALETTE[1] }] },
+		options: { responsive: true, plugins: { legend: { labels: { color: '#F5F5F5' } } }, scales: { x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } }, y: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } } } }
+	});
+
+	const st = document.getElementById('stAsistenciasPeriodo');
+	if (st) {
+		const total = counts.reduce((a,b)=>a+b,0);
+		const desde = fechaInicio || (rows[0] && rows[0].fecha) || '';
+		const hasta = fechaFin || (rows[rows.length-1] && rows[rows.length-1].fecha) || '';
+		st.textContent = `Rango: ${desde || 'auto'} → ${hasta || 'auto'} · Total asistencias: ${total}`;
+	}
 }
 
-// 2) Ingresos por membresía
-async function loadIngresosPorMembresia(){
-  try {
-    const r = await authFetch('/reportes/ingresos_por_membresia');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{membresia, total_ingresos}]
-    const labels = json.map(x => x.membresia);
-    const data = json.map(x => x.total_ingresos);
-    makeChart('chIngresosMemb', 'bar', labels, 'Ingresos (S/)', data);
-    setStatus('stIngresosMemb', `Total: ${FMT.format(safeSum(data))}`);
-  } catch {
-    setStatus('stIngresosMemb', 'No disponible');
-  }
+async function loadIngresosPorMembresia(fechaInicio, fechaFin) {
+	const qs = [];
+	if (fechaInicio) qs.push(`fecha_inicio=${encodeURIComponent(fechaInicio)}`);
+	if (fechaFin) qs.push(`fecha_fin=${encodeURIComponent(fechaFin)}`);
+	const url = `/reportes/ingresos_por_membresia${qs.length ? ('?' + qs.join('&')) : ''}`;
+	const res = await authFetch(url);
+	const data = await safeJson(res);
+	if (!res.ok) { console.error('Error cargando ingresos por membresía', data); return; }
+	const rows = Array.isArray(data) ? data : [];
+	const labels = rows.map(r => r.membresia);
+	const totals = rows.map(r => numberS(r.total_ingresos));
+
+	const ctx = document.getElementById('chIngresosMemb');
+	if (!ctx) return;
+	charts.ingresosMemb && charts.ingresosMemb.destroy();
+	charts.ingresosMemb = new Chart(ctx, {
+		type: 'bar',
+		data: { labels, datasets: [{ label: 'Ingresos (S/)', data: totals, backgroundColor: paletteFor(labels.length).map(c => c + '66'), borderColor: PALETTE[0] }] },
+		options: { responsive: true, plugins: { legend: { labels: { color: '#F5F5F5' } } }, scales: { x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } }, y: { ticks: { color: '#F5F5F5', callback: v => `S/ ${v}` }, grid: { color: '#333' } } } }
+	});
+
+	const st = document.getElementById('stIngresosMemb');
+	if (st) st.textContent = `Rango: ${fechaInicio || 'auto'} → ${fechaFin || 'auto'} · Membresías: ${labels.length} · Ingreso total: ${formatSoles(totals.reduce((a, b) => a + b, 0))}`;
 }
 
-// 3) Membresías activas
-async function loadMembresiasActivas(){
-  try {
-    const r = await authFetch('/reportes/membresias_activas');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{membresia, cantidad_clientes}]
-    const labels = json.map(x => x.membresia);
-    const data = json.map(x => x.cantidad_clientes);
-    makeChart('chMembActivas', 'pie', labels, 'Clientes', data);
-    setStatus('stMembActivas', `Total clientes activos: ${safeSum(data)}`);
-  } catch {
-    setStatus('stMembActivas', 'No disponible');
-  }
+async function loadMembresiasActivas() {
+	// Read date inputs (if present) to filter
+	const fi = document.getElementById('membact_fecha_inicio')?.value;
+	const ff = document.getElementById('membact_fecha_fin')?.value;
+	const qs = [];
+	if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+	if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+	const url = `/reportes/membresias_activas${qs.length ? ('?' + qs.join('&')) : ''}`;
+	const res = await authFetch(url);
+	const data = await safeJson(res);
+	if (!res.ok) { console.error('Error cargando membresías activas', data); return; }
+	const rows = Array.isArray(data) ? data : [];
+
+	const labels = rows.map(r => r.membresia);
+	const counts = rows.map(r => numberS(r.cantidad_clientes));
+	const ctx = document.getElementById('chMembActivas');
+	if (!ctx) return;
+	charts.membActivas && charts.membActivas.destroy();
+	charts.membActivas = new Chart(ctx, {
+		type: 'bar',
+		data: { labels, datasets: [{ label: 'Clientes', data: counts, backgroundColor: paletteFor(counts.length).map(c => c + '66'), borderColor: PALETTE[0] }] },
+		options: { responsive: true, plugins: { legend: { labels: { color: '#F5F5F5' } } }, scales: { x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } }, y: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } } } }
+	});
+
+	const st = document.getElementById('stMembActivas');
+	if (st) st.textContent = `Rango: ${fi || 'auto'} → ${ff || 'auto'} · Total clientes: ${counts.reduce((a, b) => a + b, 0)}`;
 }
 
-// 4) Clientes nuevos por mes
-async function loadClientesNuevos(){
-  try {
-    const r = await authFetch('/reportes/clientes_nuevos_por_mes');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{mes:'YYYY-MM', cantidad_clientes}]
-    const labels = json.map(x => x.mes);
-    const data = json.map(x => x.cantidad_clientes);
-    makeChart('chClientesNuevos', 'line', labels, 'Altas', data);
-    setStatus('stClientesNuevos', `Total altas: ${safeSum(data)}`);
-  } catch {
-    setStatus('stClientesNuevos', 'No disponible');
-  }
+async function loadMembresiasPorPrecio() {
+	const res = await authFetch('/reportes/membresias_por_precio');
+	const data = await safeJson(res);
+	if (!res.ok) { console.error('Error cargando membresías por precio', data); return; }
+
+	const rows = Array.isArray(data) ? data : [];
+	const labels = rows.map(r => r.nombre);
+	const precios = rows.map(r => Number(r.precio || 0));
+
+	const ctx = document.getElementById('chMembPorPrecio');
+	if (!ctx) return;
+	charts.membPorPrecio && charts.membPorPrecio.destroy();
+	charts.membPorPrecio = new Chart(ctx, {
+		type: 'bar',
+		data: { labels, datasets: [{ label: 'Precio (S/)', data: precios, backgroundColor: paletteFor(labels.length).map(c => c + '66'), borderColor: PALETTE[0] }] },
+		options: { responsive: true, plugins: { legend: { labels: { color: '#F5F5F5' } } }, scales: { x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } }, y: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } } } }
+	});
+
+	const st = document.getElementById('stMembPorPrecio');
+	if (st) {
+		if (precios.length === 0) {
+			st.textContent = `Sin datos`;
+		} else {
+			const minP = Math.min(...precios);
+			const maxP = Math.max(...precios);
+			st.textContent = `Membresías: ${labels.length} · Precio mínimo: S/ ${minP.toFixed(2)} · Precio máximo: S/ ${maxP.toFixed(2)}`;
+		}
+	}
 }
 
-// 5) Top 10 clientes por asistencia
-async function loadAsistenciasPorCliente(){
-  try {
-    const r = await authFetch('/reportes/asistencias_por_cliente');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{cliente, total_asistencias}]
-    const sorted = json.sort((a,b)=> b.total_asistencias - a.total_asistencias).slice(0,10);
-    const labels = sorted.map(x => x.cliente);
-    const data = sorted.map(x => x.total_asistencias);
-    makeChart('chAsisCliente', 'bar', labels, 'Asistencias', data);
-    setStatus('stAsisCliente', `Total (Top 10): ${safeSum(data)}`);
-  } catch {
-    setStatus('stAsisCliente', 'No disponible');
-  }
+async function loadClientesNuevos() {
+	// Support fecha_inicio/fecha_fin via the date inputs
+	const fi = document.getElementById('cli_fecha_inicio')?.value;
+	const ff = document.getElementById('cli_fecha_fin')?.value;
+	const qs = [];
+	if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+	if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+	const url = `/reportes/clientes_nuevos_por_mes${qs.length ? ('?' + qs.join('&')) : ''}`;
+	const res = await authFetch(url);
+	const data = await safeJson(res);
+	if (!res.ok) { console.error('Error cargando clientes nuevos', data); return; }
+	const rows = Array.isArray(data) ? data : [];
+	const labels = rows.map(r => r.mes);
+	const counts = rows.map(r => numberS(r.total_clientes_nuevos));
+	const ctx = document.getElementById('chClientesNuevos');
+	if (!ctx) return;
+	charts.clientesNuevos && charts.clientesNuevos.destroy();
+	charts.clientesNuevos = new Chart(ctx, { type: 'line', data: { labels, datasets: [{ label: 'Clientes nuevos', data: counts, borderColor: PALETTE[4], backgroundColor: 'transparent' }] }, options: { plugins: { legend: { labels: { color: '#F5F5F5' } } }, scales: { x: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } }, y: { ticks: { color: '#F5F5F5' }, grid: { color: '#333' } } } } });
+
+	const st = document.getElementById('stClientesNuevos');
+	if (st) st.textContent = `Rango: ${fi || 'auto'} → ${ff || 'auto'} · Meses: ${labels.length} · Nuevos: ${counts.reduce((a, b) => a + b, 0)}`;
 }
 
-// 6) Pagos pendientes (tabla)
-async function loadPagosPendientes(){
-  const host = document.getElementById('tbPendientesHost');
-  try {
-    const r = await authFetch('/reportes/pagos_pendientes');
-    if (!r.ok) throw new Error('not ok');
-    const json = await r.json(); // [{cliente, monto, fecha_pago}]
-    if (!json.length) {
-      host.innerHTML = `<div class="empty">Sin pagos pendientes</div>`;
-      return;
-    }
-    host.innerHTML = `
-      <table>
-        <thead><tr><th>Cliente</th><th>Monto</th><th>Fecha</th></tr></thead>
-        <tbody>
-          ${json.map(x => `
-            <tr>
-              <td>${x.cliente}</td>
-              <td>${FMT.format(Number(x.monto)||0)}</td>
-              <td>${x.fecha_pago}</td>
-            </tr>`).join('')}
-        </tbody>
-      </table>`;
-  } catch {
-    host.innerHTML = `<div class="empty">No disponible</div>`;
-  }
+async function loadPagosPendientes() {
+	const host = document.getElementById('tbPendientesHost');
+	if (!host) return;
+	host.innerHTML = '<div class="empty">Cargando…</div>';
+	const res = await authFetch('/reportes/pagos_pendientes');
+	const data = await safeJson(res);
+	if (!res.ok) { host.innerHTML = `<div class="empty">${data?.error || 'Error al cargar'}</div>`; return; }
+	const rows = Array.isArray(data) ? data : [];
+	if (rows.length === 0) { host.innerHTML = '<div class="empty">Sin pagos pendientes 🎉</div>'; return; }
+	const html = `
+		<table>
+			<thead><tr><th>Cliente</th><th>Documento</th><th>Monto</th><th>Fecha</th><th>Estado</th></tr></thead>
+			<tbody>
+				${rows.map(r => `<tr><td>${r.cliente}</td><td>${r.numero_documento}</td><td>${formatSoles(r.monto)}</td><td>${r.fecha_pago || ''}</td><td>${r.estado}</td></tr>`).join('')}
+			</tbody>
+		</table>`;
+	host.innerHTML = html;
 }
 
-// Función principal de carga de reportes
-async function loadAllReports() {
-  // Evitar ejecuciones múltiples
-  if (isLoading) {
-    console.log('Ya hay una carga en progreso, saltando...');
-    return;
-  }
-  isLoading = true;
-  
-  console.log('=== INICIANDO CARGA DE REPORTES ===');
-  
-  // Limpiar gráficos existentes antes de cargar nuevos
-  destroyAllCharts();
-  
-  // Esperar más tiempo para que la destrucción se complete
-  console.log('Esperando destrucción completa...');
-  await new Promise(resolve => setTimeout(resolve, 300));
-  
-  // Mostrar estado de carga
-  const statusElements = ['stPagosMes', 'stIngresosMemb', 'stMembActivas', 'stClientesNuevos', 'stAsisCliente'];
-  statusElements.forEach(id => setStatus(id, 'Cargando...'));
-  
-  // Deshabilitar botón actualizar
-  const btnActualizar = document.getElementById('btnActualizar');
-  if (btnActualizar) {
-    btnActualizar.disabled = true;
-    btnActualizar.textContent = '⏳ Cargando...';
-  }
-  
-  try {
-    console.log('Iniciando carga de datos...');
-    await Promise.allSettled([
-      loadPagosPorMes(),
-      loadIngresosPorMembresia(),
-      loadMembresiasActivas(),
-      loadClientesNuevos(),
-      loadAsistenciasPorCliente(),
-      loadPagosPendientes()
-    ]);
-    
-    console.log('=== REPORTES CARGADOS EXITOSAMENTE ===');
-    
-    // Verificar cuántas instancias de Chart.js hay
-    const chartCount = Object.keys(Chart.instances || {}).length;
-    console.log(`Total de instancias de Chart.js activas: ${chartCount}`);
-    
-  } catch (error) {
-    console.error('Error cargando reportes:', error);
-  } finally {
-    isLoading = false;
-    
-    // Rehabilitar botón actualizar
-    if (btnActualizar) {
-      btnActualizar.disabled = false;
-      btnActualizar.textContent = '🔄 Actualizar';
-    }
-  }
+/* ----------------------- Export helpers (CSV / PDF) ----------------------- */
+function escapeCsvCell(v) {
+	if (v === null || v === undefined) return '';
+	const s = String(v);
+	if (s.includes(',') || s.includes('"') || s.includes('\n')) {
+		return '"' + s.replace(/"/g, '""') + '"';
+	}
+	return s;
 }
 
-(async function init(){
-  // Solo ejecutar si no se ha cargado antes
-  if (window.reportesLoaded) return;
-  
-  await loadAllReports();
-})();
+function exportToCSV(filename, headers, rows) {
+	const headerLine = headers.map(escapeCsvCell).join(',');
+	const body = rows.map(r => r.map(escapeCsvCell).join(',')).join('\n');
+	const csv = headerLine + '\n' + body;
+	const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+	const url = URL.createObjectURL(blob);
+	const a = document.createElement('a');
+	a.href = url;
+	a.download = filename;
+	document.body.appendChild(a);
+	a.click();
+	a.remove();
+	URL.revokeObjectURL(url);
+}
 
-// Limpiar gráficos al salir de la página
-window.addEventListener('beforeunload', () => {
-  destroyAllCharts();
+function exportToPDF(filename, headers, rows) {
+	try {
+		const jsPDFGlobal = window.jspdf || window.jspdf; // UMD exposes window.jspdf
+		const jsPDFCtor = jsPDFGlobal && jsPDFGlobal.jsPDF ? jsPDFGlobal.jsPDF : window.jsPDF;
+		if (!jsPDFCtor) {
+			alert('jsPDF no está disponible en este entorno.');
+			return;
+		}
+		const doc = new jsPDFCtor({ orientation: 'landscape' });
+		// AutoTable registers as doc.autoTable
+		if (doc.autoTable) {
+			doc.autoTable({ head: [headers], body: rows });
+		} else if (typeof doc['autoTable'] === 'function') {
+			doc.autoTable({ head: [headers], body: rows });
+		} else {
+			// Fallback: render plain text
+			doc.text(headers.join(' | '), 10, 10);
+			let y = 20;
+			rows.forEach(r => {
+				doc.text(r.join(' | '), 10, y);
+				y += 8;
+			});
+		}
+		doc.save(filename);
+	} catch (e) {
+		console.error('Error exportando a PDF', e);
+		alert('Error generando PDF: ' + e.message);
+	}
+}
+
+async function fetchAndFormatData(type) {
+	// Returns { headers: [], rows: [[]] }
+	try {
+		if (type === 'asistencias') {
+			const fi = document.getElementById('asist_fecha_inicio').value;
+			const ff = document.getElementById('asist_fecha_fin').value;
+			const qs = [];
+			if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+			if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+			const url = `/reportes/asistencias_por_periodo${qs.length ? ('?' + qs.join('&')) : ''}`;
+			const res = await authFetch(url);
+			const data = await safeJson(res);
+			const rows = (Array.isArray(data) ? data : []).map(r => [r.fecha || '', r.cantidad || 0]);
+			return { headers: ['Fecha', 'Asistencias'], rows };
+		}
+		if (type === 'ingresos') {
+			const fi = document.getElementById('ing_fecha_inicio')?.value;
+			const ff = document.getElementById('ing_fecha_fin')?.value;
+			const qs = [];
+			if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+			if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+			const url = `/reportes/ingresos_por_membresia${qs.length ? ('?' + qs.join('&')) : ''}`;
+			const res = await authFetch(url);
+			const data = await safeJson(res);
+			const rows = (Array.isArray(data) ? data : []).map(r => [r.membresia || '', (r.total_ingresos != null) ? Number(r.total_ingresos).toFixed(2) : '0.00']);
+			return { headers: ['Membresía', 'Ingreso (S/)'], rows };
+		}
+		if (type === 'membresias_activas') {
+			const fi = document.getElementById('membact_fecha_inicio')?.value;
+			const ff = document.getElementById('membact_fecha_fin')?.value;
+			const qs = [];
+			if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+			if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+			const url = `/reportes/membresias_activas${qs.length ? ('?' + qs.join('&')) : ''}`;
+			const res = await authFetch(url);
+			const data = await safeJson(res);
+			const rows = (Array.isArray(data) ? data : []).map(r => [r.membresia || '', (r.precio != null) ? Number(r.precio).toFixed(2) : '0.00', r.duracion_dias || '', r.cantidad_clientes || 0]);
+			return { headers: ['Membresía', 'Precio (S/)', 'Duración (días)', 'Clientes'], rows };
+		}
+		if (type === 'membresias_precio') {
+			const res = await authFetch('/reportes/membresias_por_precio');
+			const data = await safeJson(res);
+			const rows = (Array.isArray(data) ? data : []).map(r => [r.nombre || '', (r.precio != null) ? Number(r.precio).toFixed(2) : '0.00']);
+			return { headers: ['Membresía', 'Precio (S/)'], rows };
+		}
+		if (type === 'clientes_nuevos') {
+			const fi = document.getElementById('cli_fecha_inicio')?.value;
+			const ff = document.getElementById('cli_fecha_fin')?.value;
+			const qs = [];
+			if (fi) qs.push(`fecha_inicio=${encodeURIComponent(fi)}`);
+			if (ff) qs.push(`fecha_fin=${encodeURIComponent(ff)}`);
+			const url = `/reportes/clientes_nuevos_por_mes${qs.length ? ('?' + qs.join('&')) : ''}`;
+			const res = await authFetch(url);
+			const data = await safeJson(res);
+			const rows = (Array.isArray(data) ? data : []).map(r => [r.mes || '', r.total_clientes_nuevos || 0]);
+			return { headers: ['Mes', 'Nuevos'], rows };
+		}
+		return { headers: [], rows: [] };
+	} catch (e) {
+		console.error('Error obteniendo datos para exportar', e);
+		return { headers: [], rows: [] };
+	}
+}
+
+// Wire export buttons after DOM is ready (listeners added below in DOMContentLoaded)
+
+
+document.addEventListener('DOMContentLoaded', async () => {
+	// Guard de autenticación
+	if (!getToken()) { window.location.href = 'index.html'; return; }
+	const ok = await validateToken();
+	if (!ok) { window.location.href = 'index.html'; return; }
+	const btnSalir = document.getElementById('btnSalir') || document.getElementById('logoutButton');
+	if (btnSalir) btnSalir.onclick = (e) => { e.preventDefault(); setToken(null); logoutAPI(); };
+
+	// Set sensible defaults for the date inputs (last 4 months) BEFORE initial load
+	try {
+		const hoy = new Date();
+		const hoyStr = hoy.toISOString().slice(0,10);
+		const ini = new Date(hoy.getFullYear(), hoy.getMonth()-3, 1).toISOString().slice(0,10);
+		// asistencias
+		const finAsist = document.getElementById('asist_fecha_fin');
+		const iniAsist = document.getElementById('asist_fecha_inicio');
+		if (finAsist) finAsist.value = hoyStr;
+		if (iniAsist) iniAsist.value = ini;
+		// others
+		[document.getElementById('ing_fecha_fin'), document.getElementById('membact_fecha_fin'), document.getElementById('cli_fecha_fin')].forEach(el => { if (el) el.value = hoyStr; });
+		[document.getElementById('ing_fecha_inicio'), document.getElementById('membact_fecha_inicio'), document.getElementById('cli_fecha_inicio')].forEach(el => { if (el) el.value = ini; });
+	} catch(e){/* ignore */}
+
+	try {
+		await Promise.all([
+			loadAsistenciasPorPeriodo(),
+			loadIngresosPorMembresia(),
+			loadMembresiasActivas(),
+			loadMembresiasPorPrecio(),
+			loadClientesNuevos(),
+			loadPagosPendientes()
+		]);
+	} catch (e) {
+		console.error('Error cargando reportes:', e);
+	}
+	// Wire up the asistencia date controls
+	const btn = document.getElementById('btnAsistActualizar');
+	if (btn) {
+		btn.onclick = async () => {
+			const fi = document.getElementById('asist_fecha_inicio').value;
+			const ff = document.getElementById('asist_fecha_fin').value;
+			await loadAsistenciasPorPeriodo(fi || null, ff || null);
+		};
+	}
+
+	// Wire update buttons for the new date controls
+	const btnIng = document.getElementById('btnIngActualizar');
+	if (btnIng) {
+		btnIng.onclick = async () => {
+			const fi = document.getElementById('ing_fecha_inicio').value || null;
+			const ff = document.getElementById('ing_fecha_fin').value || null;
+			await loadIngresosPorMembresia(fi, ff);
+		};
+	}
+	const btnMembAct = document.getElementById('btnMembActActualizar');
+	if (btnMembAct) {
+		btnMembAct.onclick = async () => {
+			const fi = document.getElementById('membact_fecha_inicio').value || null;
+			const ff = document.getElementById('membact_fecha_fin').value || null;
+			// loader reads inputs directly
+			await loadMembresiasActivas();
+		};
+	}
+	const btnCli = document.getElementById('btnCliActualizar');
+	if (btnCli) {
+		btnCli.onclick = async () => {
+			const fi = document.getElementById('cli_fecha_inicio').value || null;
+			const ff = document.getElementById('cli_fecha_fin').value || null;
+			// loader reads inputs directly
+			await loadClientesNuevos();
+		};
+	}
+
+	// Wire export buttons (CSV / PDF) for each card
+	try {
+		const exportBtns = document.querySelectorAll('.export-btn');
+		exportBtns.forEach(btn => {
+			btn.addEventListener('click', async (ev) => {
+				const type = btn.dataset.type;
+				const format = btn.dataset.format; // 'csv' or 'pdf'
+				const { headers, rows } = await fetchAndFormatData(type);
+				if (!rows || rows.length === 0) {
+					alert('No hay datos para exportar');
+					return;
+				}
+				const dateTag = new Date().toISOString().slice(0,10);
+				const ext = (format === 'csv') ? 'csv' : 'pdf';
+				const filename = `${type}_${dateTag}.${ext}`;
+				if (format === 'csv') exportToCSV(filename, headers, rows);
+				else exportToPDF(filename, headers, rows);
+			});
+		});
+	} catch (e) { console.error('Error wiring export buttons', e); }
 });
 
-// También limpiar si se detectan cambios en la página
-window.addEventListener('pagehide', () => {
-  destroyAllCharts();
-});
-
-// Evitar que se ejecute múltiples veces el script
-if (!window.reportesLoaded) {
-  window.reportesLoaded = true;
-} else {
-  console.warn('El script de reportes ya fue cargado, evitando duplicación');
-}

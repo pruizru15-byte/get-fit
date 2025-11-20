@@ -1,231 +1,168 @@
 const API_BASE_URL = 'http://127.0.0.1:5000/api';
 
-// Funciones para manejar el token (unificadas)
-function setToken(token) {
-    if (token) {
-        localStorage.setItem('token', token);
-        localStorage.setItem('ACCESS_TOKEN', token); // Compatibilidad
-    } else {
-        localStorage.removeItem('token');
-        localStorage.removeItem('ACCESS_TOKEN');
-        localStorage.removeItem('user');
-    }
+/**
+ * Guarda el token y los datos del usuario en el almacenamiento local.
+ * @param {string} token - El token JWT.
+ * @param {object} user - La información del usuario.
+ */
+function saveSession(token, user) {
+    if (token) localStorage.setItem('token', token);
+    if (user !== undefined) localStorage.setItem('user', JSON.stringify(user));
+    console.log('API: Sesión guardada.');
 }
 
-function getToken() {
-    return localStorage.getItem('token') || localStorage.getItem('ACCESS_TOKEN');
-}
-
-// Función para obtener headers con autenticación
-function getAuthHeaders() {
-    const token = getToken();
-    const headers = {
-        'Content-Type': 'application/json'
-    };
-    
-    if (token) {
-        headers['Authorization'] = `Bearer ${token}`;
-    }
-    
-    return headers;
-}
-
-// Función genérica para hacer requests autenticados
-async function authFetch(url, options = {}) {
-    const token = getToken();
-    
+export function setToken(token) {
     if (!token) {
-        console.log('No hay token, redirigiendo al login');
-        window.location.href = 'index.html';
-        throw new Error('NO_TOKEN');
+        localStorage.removeItem('token');
+        return;
     }
-    
-    const defaultOptions = {
-        method: 'GET',
-        headers: getAuthHeaders()
-    };
-    
-    const mergedOptions = {
-        ...defaultOptions,
-        ...options,
-        headers: {
-            ...defaultOptions.headers,
-            ...options.headers
-        }
-    };
-    
-    try {
-        console.log(`Haciendo request a: ${url}`);
-        const response = await fetch(url, mergedOptions);
-        
-        if (response.status === 401) {
-            console.log('Token inválido o expirado, redirigiendo al login');
-            setToken(null); // Limpiar todo
-            window.location.href = 'index.html';
-            throw new Error('UNAUTHORIZED');
-        }
-        
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-        
-        return response;
-    } catch (error) {
-        console.error('Error en API request:', error);
-        throw error;
-    }
+    localStorage.setItem('token', token);
 }
 
-// Función para iniciar sesión
-async function loginAPI(email, password) {
+/**
+ * Limpia la sesión del almacenamiento local.
+ */
+export function clearSession() {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    console.log('API: Sesión eliminada.');
+}
+
+/**
+ * Obtiene el token de la sesión actual.
+ * @returns {string|null}
+ */
+export function getToken() {
+    return localStorage.getItem('token');
+}
+
+/**
+ * Realiza una petición autenticada adjuntando el token JWT en la cabecera Authorization.
+ * @param {string} endpoint - Ruta relativa, por ejemplo '/clientes/'.
+ * @param {RequestInit} [options]
+ * @returns {Promise<Response>}
+ */
+export async function authFetch(endpoint, options = {}) {
+    const token = getToken();
+    const headers = new Headers(options.headers || {});
+    if (token) {
+        headers.set('Authorization', `Bearer ${token}`);
+    }
+    // No fuerces Content-Type si el body es FormData; deja que el navegador ponga el boundary
+    const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+    if (!isFormData && !headers.has('Content-Type') && options.body) {
+        headers.set('Content-Type', 'application/json');
+    }
+
+    const res = await fetch(`${API_BASE_URL}${endpoint}`, {
+        ...options,
+        headers
+    });
+
+    if (res.status === 401 || res.status === 422) {
+        // Token inválido o expirado
+        clearSession();
+        // Lanza un error específico que el caller puede manejar
+        const msg = (await safeJson(res))?.message || 'UNAUTHORIZED';
+        throw new Error(msg);
+    }
+    return res;
+}
+
+async function safeJson(res) {
+    try { return await res.json(); } catch { return null; }
+}
+
+/**
+ * Inicia sesión llamando al backend.
+ * @param {string} email 
+ * @param {string} password 
+ * @returns {Promise<object>} - Un objeto con { success: boolean, message: string }
+ */
+export async function loginAPI(email, password) {
     try {
         const response = await fetch(`${API_BASE_URL}/auth/login`, {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                email: email.trim().toLowerCase(),
-                password: password
-            })
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
         });
 
+        const data = await response.json();
+
         if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.message || 'Credenciales inválidas');
+            throw new Error(data.message || 'Credenciales inválidas');
         }
 
-        const data = await response.json();
-        
-        // Guardar el token y usuario
-        setToken(data.access_token || data.token);
-        localStorage.setItem('user', JSON.stringify(data.user));
-        
-        console.log('Login exitoso:', data);
-        return {
-            success: true,
-            token: data.access_token || data.token,
-            user: data.user,
-            message: 'Inicio de sesión exitoso'
-        };
-        
+        // Guardar token y, si el backend no envía el usuario, obtenerlo desde /auth/profile
+        const token = data.access_token;
+        saveSession(token, data.user);
+
+        if (!data.user && token) {
+            try {
+                const profileRes = await fetch(`${API_BASE_URL}/auth/profile`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (profileRes.ok) {
+                    const profileData = await profileRes.json();
+                    if (profileData && profileData.user) {
+                        saveSession(token, profileData.user);
+                    } else {
+                        // Algunos endpoints devuelven directamente el usuario
+                        saveSession(token, profileData);
+                    }
+                }
+            } catch (e) {
+                console.warn('No se pudo obtener el perfil tras el login:', e);
+            }
+        }
+
+        return { success: true, message: 'Inicio de sesión exitoso' };
+
     } catch (error) {
-        console.error('Error en login:', error);
-        return {
-            success: false,
-            message: error.message || 'Error de conexión'
-        };
+        console.error('API Error en login:', error);
+        clearSession();
+        return { success: false, message: error.message };
     }
 }
 
-// Función para cerrar sesión
-function logoutAPI() {
-    setToken(null);
-    console.log('Sesión cerrada');
+/**
+ * Cierra la sesión y redirige al login.
+ */
+export function logoutAPI() {
+    clearSession();
     window.location.href = 'index.html';
 }
 
-// Función para validar token
-async function validateToken() {
+/**
+ * Valida el token actual contra el backend.
+ * @returns {Promise<boolean>} - True si el token es válido, false en caso contrario.
+ */
+export async function validateToken() {
     const token = getToken();
     if (!token) return false;
-    
+
     try {
-        const response = await fetch(`${API_BASE_URL}/auth/validate`, {
-            headers: getAuthHeaders()
+        // En backend, la ruta disponible es GET /api/auth/profile
+        const response = await fetch(`${API_BASE_URL}/auth/profile`, {
+            headers: { 'Authorization': `Bearer ${token}` }
         });
-        return response.ok;
-    } catch (error) {
-        console.error('Error validando token:', error);
-        return false;
-    }
-}
-
-// Funciones específicas para cada endpoint
-async function getClientes() {
-    try {
-        const response = await authFetch(`${API_BASE_URL}/clientes/`);
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo clientes:', error);
-        throw error;
-    }
-}
-
-async function getPagos() {
-    try {
-        const response = await authFetch(`${API_BASE_URL}/pagos/`);
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo pagos:', error);
-        throw error;
-    }
-}
-
-async function getAsistencias() {
-    try {
-        const response = await authFetch(`${API_BASE_URL}/asistencia/`);
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo asistencias:', error);
-        throw error;
-    }
-}
-
-async function getUsuarios() {
-    try {
-        const response = await authFetch(`${API_BASE_URL}/auth/usuarios`);
-        return await response.json();
-    } catch (error) {
-        console.error('Error obteniendo usuarios:', error);
-        throw error;
-    }
-}
-
-// Función para verificar autenticación
-function checkAuthentication() {
-    const token = getToken();
-    const currentPage = window.location.pathname;
-    
-    // Lista de páginas que requieren autenticación
-    const protectedPages = ['clientes.html', 'pagos.html', 'asistencia.html', 'membresias.html', 'reportes.html'];
-    const isProtectedPage = protectedPages.some(page => currentPage.includes(page));
-    
-    if (isProtectedPage && !token) {
-        console.log('No hay token, redirigiendo al login');
-        window.location.href = 'index.html';
-        return false;
-    }
-    
-    return true;
-}
-
-// Verificar autenticación al cargar cualquier página
-document.addEventListener('DOMContentLoaded', function() {
-    // Solo verificar en páginas que no sean index.html
-    if (!window.location.pathname.includes('index.html') && window.location.pathname !== '/') {
-        checkAuthentication();
-        
-        // Mostrar información del usuario si está disponible
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-        if (user.email) {
-            console.log('Usuario logueado:', user.email);
-            
-            // Si hay un elemento para mostrar el usuario, actualizarlo
-            const userInfoElement = document.getElementById('userInfo');
-            if (userInfoElement) {
-                userInfoElement.textContent = `Bienvenido, ${user.email}`;
+        if (!response.ok) {
+            clearSession(); // Limpia la sesión si el token es rechazado
+            return false;
+        }
+        // Guardar/actualizar usuario si viene en la respuesta
+        const data = await safeJson(response);
+        if (data) {
+            // Algunos endpoints guardan bajo { user: {...} }
+            const user = data.user ?? data;
+            if (user && typeof user === 'object') {
+                saveSession(token, user);
             }
         }
+        return true;
+    } catch (error) {
+        console.error('API Error validando token:', error);
+        clearSession();
+        return false;
     }
-});
-
-// Exponer funciones globalmente para compatibilidad
-window.loginAPI = loginAPI;
-window.logoutAPI = logoutAPI;
-window.getClientes = getClientes;
-window.getPagos = getPagos;
-window.getAsistencias = getAsistencias;
-window.getUsuarios = getUsuarios;
-window.validateToken = validateToken;
-window.checkAuthentication = checkAuthentication;
+}

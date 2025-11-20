@@ -1,153 +1,185 @@
- /* Variables de color */
-    :root {
-      --verde-limon: #32CD32;
-      --verde-limon-oscuro: #228B22;
-      --blanco: #FFFFFF;
-      --negro: #000000;
-      --gris-claro: #F5F5F5;
-      --gris-oscuro: #333333;
-      --gris-medio: #666666;
-    }
+/* --- ESTILOS GLOBALES Y FUENTES --- */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
 
-    /* Estilos generales */
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    }
+body {
+    font-family: 'Poppins', sans-serif;
+    background: #121212;
+    color: #ffffff;
+    overflow: hidden; /* Evita el scroll */
+}
 
-    body {
-      background-color: var(--negro);
-      color: var(--blanco);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      min-height: 100vh;
-      padding: 20px;
-      background-image: linear-gradient(rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.8)), 
-                        url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100" viewBox="0 0 100 100"><rect width="100" height="100" fill="%23228B22" opacity="0.1"/></svg>');
-      background-size: 20px 20px;
-    }
+/* --- ESTRUCTURA DE PANTALLA DIVIDIDA --- */
+.auth-container {
+    display: flex;
+    width: 100vw;
+    height: 100vh;
+}
 
-    .container {
-      max-width: 420px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 2.5rem;
-      border: 1px solid #e1e1e1;
-      border-radius: 12px;
-      background: var(--blanco);
-      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
-      color: var(--negro);
-    }
+/* --- 1. PANEL DE BRANDING (IZQUIERDA) --- */
+.branding-panel {
+    flex: 1;
+    background: url(https://images.unsplash.com/photo-1571019613454-1cb2f99b2d8b?q=80&w=2070&auto=format&fit=crop) center center/cover;
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    padding: 40px;
+}
 
-    h1 {
-      text-align: center;
-      margin-bottom: 1.8rem;
-      color: var(--verde-limon-oscuro);
-      font-size: 1.8rem;
-      font-weight: 700;
-    }
+.branding-panel::before { /* Capa oscura sobre la imagen para legibilidad */
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.6);
+}
 
-    label {
-      display: block;
-      margin: 0.8rem 0 0.3rem;
-      font-weight: 600;
-      color: var(--gris-oscuro);
-    }
+.branding-content {
+    position: relative; /* Para que esté sobre la capa oscura */
+    z-index: 1;
+}
 
-    input {
-      width: 100%;
-      padding: 0.8rem;
-      border: 2px solid #e1e1e1;
-      border-radius: 8px;
-      font-size: 1rem;
-      transition: all 0.3s ease;
-    }
+.branding-content h1 {
+    font-size: 4rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin-bottom: 10px;
+    letter-spacing: 2px;
+}
 
-    input:focus {
-      border-color: var(--verde-limon);
-      outline: none;
-      box-shadow: 0 0 0 3px rgba(50, 205, 50, 0.2);
-    }
+.branding-content p {
+    font-size: 1.2rem;
+    color: rgba(255, 255, 255, 0.8);
+    font-weight: 400;
+}
 
-    button {
-      margin-top: 1.2rem;
-      padding: 0.8rem 1rem;
-      width: 100%;
-      border: 0;
-      border-radius: 8px;
-      background: var(--verde-limon-oscuro);
-      color: var(--blanco);
-      font-size: 1rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.3s ease;
-    }
+/* --- 2. PANEL DE FORMULARIO (DERECHA) --- */
+.form-panel {
+    flex: 1;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 40px;
+}
 
-    button:hover {
-      background: var(--verde-limon);
-      transform: translateY(-2px);
-      box-shadow: 0 5px 15px rgba(34, 139, 34, 0.3);
-    }
+.form-box-wrapper {
+    width: 100%;
+    max-width: 400px;
+}
 
-    #loginMsg {
-      margin-top: 1rem;
-      color: var(--gris-medio);
-      text-align: center;
-      font-size: 0.9rem;
-    }
+.form-box h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #ffffff;
+    margin-bottom: 10px;
+}
 
-    .logo {
-      text-align: center;
-      margin-bottom: 1.5rem;
-    }
+.form-box .recovery-text {
+    color: rgba(255, 255, 255, 0.7);
+    margin-bottom: 40px;
+}
 
-    .logo h2 {
-      color: var(--verde-limon-oscuro);
-      font-size: 2rem;
-      font-weight: 800;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-    }
+/* --- NOVEDAD: INPUTS CON ETIQUETA FLOTANTE --- */
+.input-group {
+    position: relative;
+    margin-bottom: 35px;
+}
 
-    .logo p {
-      color: var(--gris-oscuro);
-      font-size: 0.9rem;
-      margin-top: 0.3rem;
-    }
+.input-group input {
+    width: 100%;
+    padding: 10px 0;
+    background: transparent;
+    border: none;
+    border-bottom: 2px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    font-size: 1rem;
+    outline: none;
+    position: relative;
+    z-index: 1;
+}
 
-    .links {
-      text-align: center;
-      margin-top: 1.5rem;
-      font-size: 0.9rem;
-    }
+.input-group label {
+    position: absolute;
+    top: 10px;
+    left: 0;
+    color: rgba(255, 255, 255, 0.5);
+    transition: all 0.3s ease;
+    pointer-events: none; /* Permite hacer clic a través de la etiqueta */
+    z-index: 0;
+}
 
-    .links a {
-      color: var(--verde-limon-oscuro);
-      text-decoration: none;
-      transition: color 0.3s ease;
-      font-weight: 600;
-    }
+/* La magia de la animación */
+.input-group input:focus + label,
+.input-group input:not(:placeholder-shown) + label {
+    top: -15px;
+    left: 0;
+    font-size: 0.8rem;
+    color: #A3B821; /* Verde limón oscuro */
+}
 
-    .links a:hover {
-      color: var(--verde-limon);
-      text-decoration: underline;
-    }
+.input-group input:focus {
+    border-bottom-color: #A3B821;
+}
 
-    /* Responsive */
-    @media (max-width: 480px) {
-      .container {
-        padding: 2rem 1.5rem;
-      }
-      
-      h1 {
-        font-size: 1.6rem;
-      }
+/* --- BOTONES Y ENLACES --- */
+.auth-btn {
+    width: 100%;
+    padding: 15px;
+    border: none;
+    border-radius: 8px;
+    background: #A3B821;
+    color: #121212;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-top: 10px;
+}
+
+.auth-btn:hover {
+    background: #b9d12f;
+    box-shadow: 0 0 15px rgba(163, 184, 33, 0.6);
+    transform: translateY(-2px);
+}
+
+.extra-links {
+    margin-top: 25px;
+    text-align: center;
+}
+
+.extra-links a {
+    color: rgba(255, 255, 255, 0.7);
+    text-decoration: none;
+    font-size: 0.9rem;
+    transition: color 0.3s ease;
+}
+
+.extra-links a:hover {
+    color: #A3B821;
+}
+
+/* --- MENSAJES DE RESPUESTA --- */
+.message {
+    margin-top: 20px;
+    text-align: center;
+    padding: 10px;
+    border-radius: 6px;
+    font-weight: 500;
+}
+
+/* --- DISEÑO RESPONSIVO --- */
+@media (max-width: 900px) {
+    .branding-panel {
+        display: none; /* Oculta el panel de la marca en pantallas pequeñas */
     }
-    body{
-        background-image: url('../img/adult-1850925.jpg');
-        background-size: cover;
-        background-position: center;
+    .form-panel {
+        flex: 2; /* Ocupa todo el espacio */
     }
+}

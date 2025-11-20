@@ -9,6 +9,8 @@ const btnSalir = document.getElementById('btnSalir');
 const formEntrada = document.getElementById('formEntrada');
 const selClienteNombre = document.getElementById('selClienteNombre');
 const selClienteDNI = document.getElementById('selClienteDNI');
+const selNombreSearch = document.getElementById('selNombreSearch');
+const selDNISearch = document.getElementById('selDNISearch');
 const msg = document.getElementById('msg');
 
 const filtroNombre = document.getElementById('filtroNombre');
@@ -73,49 +75,48 @@ function populateSelectores() {
 
 // Función para configurar filtros de búsqueda en selectores
 function setupSelectFilters() {
-  // Filtro de búsqueda para selector de nombres
-  selClienteNombre.addEventListener('input', function() {
-    const query = this.value.toLowerCase();
-    if (query.length > 1) {
-      const filtered = clientesCache.filter(c => 
-        `${c.nombre} ${c.apellido_paterno} ${c.apellido_materno}`.toLowerCase().includes(query)
-      );
-      
+  // Filtro de búsqueda para selector de nombres (input separado)
+  if (selNombreSearch) {
+    selNombreSearch.addEventListener('input', function() {
+      const query = (this.value || '').toLowerCase();
+      const filtered = query.length > 0
+        ? clientesCache.filter(c => `${c.nombre} ${c.apellido_paterno} ${c.apellido_materno}`.toLowerCase().includes(query))
+        : clientesCache;
+
       selClienteNombre.innerHTML = `<option value="">Buscar por nombre...</option>` +
-        filtered.slice(0, 10).map(c => `<option value="${c.id_cliente}">
+        filtered.slice(0, 20).map(c => `<option value="${c.id_cliente}">
           ${c.nombre} ${c.apellido_paterno} ${c.apellido_materno}
         </option>`).join('');
-    }
-  });
-  
-  // Filtro de búsqueda para selector de DNI
-  selClienteDNI.addEventListener('input', function() {
-    const query = this.value.toLowerCase();
-    if (query.length > 1) {
-      const filtered = clientesCache.filter(c => 
-        c.numero_documento.toLowerCase().includes(query) ||
-        `${c.nombre} ${c.apellido_paterno}`.toLowerCase().includes(query)
-      );
-      
+    });
+  }
+
+  // Filtro de búsqueda para selector de DNI (input separado)
+  if (selDNISearch) {
+    selDNISearch.addEventListener('input', function() {
+      const query = (this.value || '').toLowerCase();
+      const filtered = query.length > 0
+        ? clientesCache.filter(c => c.numero_documento.toLowerCase().includes(query) || `${c.nombre} ${c.apellido_paterno}`.toLowerCase().includes(query))
+        : clientesCache;
+
       selClienteDNI.innerHTML = `<option value="">Buscar por DNI...</option>` +
-        filtered.slice(0, 10).map(c => `<option value="${c.id_cliente}">
+        filtered.slice(0, 20).map(c => `<option value="${c.id_cliente}">
           ${c.numero_documento} - ${c.nombre} ${c.apellido_paterno}
         </option>`).join('');
-    }
-  });
-  
-  // Event listeners para selección
+    });
+  }
+
+  // Event listeners para selección (mantener sincronía entre selects)
   selClienteNombre.addEventListener('change', function() {
-    selectedClienteId = this.value;
+    selectedClienteId = this.value ? Number(this.value) : null;
     if (selectedClienteId) {
-      selClienteDNI.value = selectedClienteId;
+      selClienteDNI.value = String(selectedClienteId);
     }
   });
   
   selClienteDNI.addEventListener('change', function() {
-    selectedClienteId = this.value;
+    selectedClienteId = this.value ? Number(this.value) : null;
     if (selectedClienteId) {
-      selClienteNombre.value = selectedClienteId;
+      selClienteNombre.value = String(selectedClienteId);
     }
   });
 }
@@ -127,9 +128,62 @@ async function loadAsistencias(){
     const data = await r.json();
     asistenciasCache = Array.isArray(data) ? data : (data.data || []);
     applyFilters();
+    // cargar resumen de asistencias
+    await loadAsistenciasResumen();
   }catch(e){
     rows.innerHTML = `<tr><td colspan="7">Error cargando asistencias</td></tr>`;
     console.error(e);
+  }
+}
+
+// Cargar y renderizar resumen de asistencias
+async function loadAsistenciasResumen(){
+  const host = document.getElementById('asistResumenHost');
+  if(!host) return;
+  host.innerHTML = '';
+  try{
+    const r = await authFetch('/reportes/asistencias_resumen');
+    if(!r.ok) return;
+    const data = await r.json();
+
+    const cards = [];
+
+    cards.push({
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v6"/><path d="M12 14v8"/><path d="M5 7h14"/></svg>',
+      title: 'Asistencias hoy',
+      value: data.asistencias_hoy ?? 0
+    });
+
+    cards.push({
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1v22"/><path d="M3 6h18"/><path d="M3 18h18"/></svg>',
+      title: 'Promedio horas por visita',
+      value: `${(data.promedio_horas ?? 0).toFixed(2)} h`
+    });
+
+    cards.push({
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18"/><path d="M12 12v6"/></svg>',
+      title: 'Día con más registros',
+      value: data.dia_mas_registros ? `${data.dia_mas_registros.fecha} — ${data.dia_mas_registros.cantidad}` : 'N/A'
+    });
+
+    cards.push({
+      icon: '<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18h18"/><path d="M12 6v6"/></svg>',
+      title: 'Día con menos registros',
+      value: data.dia_menos_registros ? `${data.dia_menos_registros.fecha} — ${data.dia_menos_registros.cantidad}` : 'N/A'
+    });
+
+    host.innerHTML = cards.map(c=>`
+      <div class="shortcut">
+        <div class="icon">${c.icon}</div>
+        <div class="details">
+          <div class="name">${c.title}</div>
+          <div class="value">${c.value}</div>
+        </div>
+      </div>
+    `).join('');
+
+  }catch(e){
+    console.error('Error cargando resumen de asistencias', e);
   }
 }
 

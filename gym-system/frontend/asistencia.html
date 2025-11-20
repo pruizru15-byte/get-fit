@@ -6,9 +6,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
   <link rel="stylesheet" href="assets/css/asistencia.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
 </head>
 <body>
 
@@ -21,7 +22,7 @@
           <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h2" stroke="var(--brand-green)"></path><path d="M20 12h2" stroke="var(--brand-green)"></path><path d="M6 12h12" stroke="var(--brand-green)"></path><path d="M6 12v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="var(--brand-green)"></path><path d="M6 12v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="var(--brand-green)"></path>
           </svg>
-          <span class="logo-text">GET FIT</span>
+          <a href="dashboard.html"><span class="logo-text">GET FIT</span></a>
         </div>
         <nav class="sidebar-nav">
           <!-- Enlace Clientes -->
@@ -64,18 +65,29 @@
     <main class="main-content">
       <h1>Asistencias</h1>
       <p class="muted">Marca entrada/salida y revisa el historial.</p>
+
+      <!-- Resumen de asistencias (tarjetas) -->
+      <section id="asistResumenHost" class="shortcuts" style="margin-bottom:1rem">
+        <!-- Cargado dinámicamente -->
+      </section>
       <section class="card">
         <h3>Marcar entrada</h3>
         <form id="formEntrada" class="asi">
           <div class="client-selectors">
             <div>
               <label for="selClienteNombre">Buscar por nombre</label>
+              <div class="search-with-icon">
+                <input id="selNombreSearch" type="text" placeholder="Escribe nombre para buscar..." />
+              </div>
               <select id="selClienteNombre">
                 <option value="">Cargando clientes...</option>
               </select>
             </div>
             <div>
               <label for="selClienteDNI">Buscar por DNI</label>
+              <div class="search-with-icon">
+                <input id="selDNISearch" type="text" placeholder="Escribe DNI o nombre..." />
+              </div>
               <select id="selClienteDNI">
                 <option value="">Cargando clientes...</option>
               </select>

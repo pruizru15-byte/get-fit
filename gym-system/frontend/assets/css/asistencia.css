@@ -398,37 +398,71 @@
  }
 
  #pageInfo {
-     font-weight: 500;
-     color: #374151;
- }
+    /* estilos añadidos para los buscadores en la sección de asistencias */
+}
 
- /* Estilos para selectores de cliente */
- .client-selectors {
-     display: grid;
-     grid-template-columns: 1fr 1fr;
-     gap: 1rem;
- }
+/* Estilos llamativos para los buscadores de cliente (nombre / DNI) */
+.client-selectors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+}
 
- @media (max-width: 768px) {
-     .client-selectors {
-         grid-template-columns: 1fr;
-     }
- }
+.client-selectors input[type="text"],
+.client-selectors select {
+    width: 100%;
+    padding: .7rem .9rem;
+    border-radius: 10px;
+    border: 2px solid rgba(158,240,26,0.12);
+    background: linear-gradient(180deg,#0f0f0f 0%, #181818 100%);
+    color: var(--text-primary);
+    box-shadow: 0 4px 10px rgba(0,0,0,0.6), inset 0 -2px 6px rgba(0,0,0,0.4);
+    transition: transform .12s ease, box-shadow .12s ease, border-color .12s ease;
+    font-weight: 600;
+}
 
- select {
-     padding: 0.75rem;
-     border: 1px solid #d1d5db;
-     border-radius: 8px;
-     background: white;
-     font-size: 14px;
-     transition: border-color 0.2s ease;
- }
+.client-selectors input[type="text"]::placeholder {
+    color: rgba(245,245,245,0.45);
+    font-weight: 500;
+}
 
- select:focus {
-     outline: none;
-     border-color: var(--brand-green);
-     box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.1);
- }
+.client-selectors input[type="text"]:focus,
+.client-selectors select:focus {
+    transform: translateY(-1px);
+    border-color: var(--brand-green);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.6), 0 0 0 6px rgba(158,240,26,0.06);
+    outline: none;
+}
+
+/* Add a subtle left icon area for the text inputs */
+.client-selectors .search-with-icon {
+    position: relative;
+}
+.client-selectors .search-with-icon input {
+    padding-left: 2.6rem;
+}
+.client-selectors .search-with-icon::before {
+    content: '\1F50D'; /* magnifier emoji as fallback */
+    position: absolute;
+    left: 0.8rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 1rem;
+    color: rgba(158,240,26,0.9);
+    pointer-events: none;
+}
+
+/* Make the select dropdown options readable on dark backgrounds in custom selects */
+select {
+    color: var(--text-primary);
+    background: linear-gradient(180deg,#0f0f0f 0%, #161616 100%);
+}
+
+/* Responsive: stack on small screens */
+@media (max-width:900px) {
+    .client-selectors { grid-template-columns: 1fr; }
+}
+
 
  /* Tabla responsive */
  .table-container {

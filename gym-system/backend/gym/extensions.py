@@ -10,11 +10,10 @@ migrate = Migrate()
 jwt = JWTManager()
 
 def init_cors(app):
-    """Inicializar CORS con configuración personalizada"""
-    CORS(app, resources={
-        r"/api/*": {
-            "origins": ["http://localhost:3000", "http://127.0.0.1:3000", "http://localhost:5000"],
-            "methods": ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-            "allow_headers": ["Content-Type", "Authorization"]
-        }
-    })
+    """Inicializar CORS con configuración permisiva para desarrollo"""
+    CORS(app, 
+         origins=["*"],  # Permitir todos los orígenes (para desarrollo)
+         methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+         allow_headers=["Content-Type", "Authorization"],
+         supports_credentials=True
+    )

@@ -11,6 +11,7 @@
   <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
   <link rel="stylesheet" href="assets/css/styles.css" />
   <link rel="stylesheet" href="assets/css/cliente.css" />
+  <link rel="stylesheet" href="assets/css/dashboard.css" />
 </head>
 <body>
 
@@ -23,7 +24,7 @@
           <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M2 12h2" stroke="var(--brand-green)"></path><path d="M20 12h2" stroke="var(--brand-green)"></path><path d="M6 12h12" stroke="var(--brand-green)"></path><path d="M6 12v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="var(--brand-green)"></path><path d="M6 12v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="var(--brand-green)"></path>
           </svg>
-          <span class="logo-text">GET FIT</span>
+          <a href="dashboard.html"><span class="logo-text">GET FIT</span></a>
         </div>
         <nav class="sidebar-nav">
           <!-- Enlace Clientes (Activo) -->
@@ -53,8 +54,7 @@
           </a>
         </nav>
       </div>
-      <div class="sidebar-footer">
-        <!-- Enlace Salir -->
+            <div class="sidebar-footer">
         <a href="#" id="btnSalir" class="nav-link">
           <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
           <span class="link-text">Salir</span>
@@ -70,6 +70,13 @@
               <button id="btnNuevo" class="btn primary">Nuevo Cliente</button>
           </div>
       </div>
+      <!-- Resumen de clientes (KPI cards) -->
+      <section id="clientesSummary" class="card" style="margin-bottom:1rem;">
+        <div id="clientesSummaryHost" class="shortcuts">
+          <!-- Cards se renderizan desde JS -->
+          <div class="shortcut">Cargando resumen...</div>
+        </div>
+      </section>
       <p id="meta" class="muted"></p>
 
       <section class="card">

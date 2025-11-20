@@ -3,8 +3,8 @@ from flask import Flask, app, jsonify
 from config import Config
 from gym.extensions import db, migrate, jwt, init_cors
 from gym.blueprints.auth.views import auth_bp  # Importa el blueprint de autenticación
-from gym.blueprints.clientes.views import clientes_bp  # Importa el blueprint de clientes
-from gym.blueprints.clientes.listar import listar_bp as listar_clientes_bp # Importa el blueprint de listar clientes
+from gym.blueprints.clientes.crear import clientes_bp  # Importa el blueprint de clientes
+from gym.blueprints.clientes.views import listar_bp as listar_clientes_bp # Importa el blueprint de listar clientes
 from gym.blueprints.clientes.actualizar import actualizar_bp as actualizar_clientes_bp # Importa el blueprint de actualizar clientes
 from gym.blueprints.clientes.eliminar import eliminar_bp as eliminar_clientes_bp # Importa el blueprint de eliminar clientes
 from gym.blueprints.pagos.crear import pagos_bp # Importa el blueprint de  crear pagos
@@ -35,6 +35,13 @@ from gym.blueprints.reportes.retencion_clientes import retencion_clientes_bp
 from gym.blueprints.reportes.rentabilidad_clientes import rentabilidad_clientes_bp
 from gym.blueprints.reportes.horarios_pico import horarios_pico_bp
 from gym.blueprints.reportes.dashboard_ejecutivo import dashboard_ejecutivo_bp
+from gym.blueprints.reportes.membresias_por_vencer import membresias_por_vencer_bp
+from gym.blueprints.reportes.clientes_resumen import clientes_resumen_bp
+from gym.blueprints.reportes.pagos_resumen import pagos_resumen_bp
+from gym.blueprints.reportes.membresias_resumen import membresias_resumen_bp
+from gym.blueprints.reportes.asistencias_resumen import asistencias_resumen_bp
+from gym.blueprints.reportes.asistencias_por_periodo import asistencias_por_periodo_bp
+from gym.blueprints.reportes.membresias_por_precio import membresias_por_precio_bp
 
 
 # Importar todos los modelos para que SQLAlchemy los registre
@@ -67,7 +74,16 @@ def create_app():
     
     @jwt.invalid_token_loader
     def invalid_token(error):
-        return jsonify({"message": "Token inválido"}), 401
+        # Incluir detalle para facilitar depuración desde Postman/Frontend
+        return jsonify({"message": "Token inválido", "error": str(error)}), 401
+    
+    @jwt.needs_fresh_token_loader
+    def needs_fresh(jwt_header, jwt_payload):
+        return jsonify({"message": "Se requiere un token 'fresh'"}), 401
+    
+    @jwt.revoked_token_loader
+    def revoked(jwt_header, jwt_payload):
+        return jsonify({"message": "Token revocado"}), 401
     
     # Handlers de errores globales
     @app.errorhandler(404)
@@ -91,7 +107,7 @@ def create_app():
     # Registrar los blueprints
     #clientes
     app.register_blueprint(auth_bp, url_prefix="/api/auth")  # Registra el blueprint de auth
-    app.register_blueprint(clientes_bp, url_prefix="/api/clientes")  # Registra el blueprint de clientes
+    app.register_blueprint(clientes_bp, url_prefix="/api/clientes")  # Registra el blueprint de clientes (crear/obtener)
     app.register_blueprint(listar_clientes_bp, url_prefix="/api/clientes") # Registrar el blueprint de listar clientes
     app.register_blueprint(actualizar_clientes_bp, url_prefix="/api/clientes") # Registrar el blueprint de actualizar clientes
     app.register_blueprint(eliminar_clientes_bp, url_prefix="/api/clientes") # Registrar el blueprint de eliminar clientes
@@ -124,6 +140,13 @@ def create_app():
     app.register_blueprint(rentabilidad_clientes_bp, url_prefix="/api/reportes")
     app.register_blueprint(horarios_pico_bp, url_prefix="/api/reportes")
     app.register_blueprint(dashboard_ejecutivo_bp, url_prefix="/api/reportes")
+    app.register_blueprint(membresias_por_vencer_bp, url_prefix="/api/reportes")
+    app.register_blueprint(clientes_resumen_bp, url_prefix="/api/reportes")
+    app.register_blueprint(pagos_resumen_bp, url_prefix="/api/reportes")
+    app.register_blueprint(membresias_resumen_bp, url_prefix="/api/reportes")
+    app.register_blueprint(membresias_por_precio_bp, url_prefix="/api/reportes")
+    app.register_blueprint(asistencias_resumen_bp, url_prefix="/api/reportes")
+    app.register_blueprint(asistencias_por_periodo_bp, url_prefix="/api/reportes")
     
     @app.get("/api/health")
     def health():

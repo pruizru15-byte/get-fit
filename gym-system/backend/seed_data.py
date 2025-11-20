@@ -1,5 +1,5 @@
 """
-Script para poblar la base de datos con datos iniciales
+Script para polar la base de datos con datos iniciales
 Ejecutar: python seed_data.py
 """
 import os
@@ -15,29 +15,27 @@ from gym.models.Pago import Pago
 from gym.models.Asistencia import Asistencia
 from datetime import datetime, timedelta
 import random
-import bcrypt
+app = create_app()
 
 def create_admin_user():
-    """Crear usuario administrador por defecto"""
-    admin = Usuario.query.filter_by(correo="admin@gym.com").first()
-    if not admin:
-        # Hashear la contraseña con bcrypt
-        password_hash = bcrypt.hashpw("admin123".encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-        
-        admin = Usuario(
-            correo="admin@gym.com",
-            password_hash=password_hash
-        )
-        db.session.add(admin)
-        print("✅ Usuario admin creado (correo: admin@gym.com, password: admin123)")
-    else:
-        # Si existe pero tiene contraseña en texto plano, actualizarla
-        if not admin.password_hash.startswith('$2b$'):
-            password_hash = bcrypt.hashpw("admin123".encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
-            admin.password_hash = password_hash
-            print("✅ Contraseña del admin actualizada a hash seguro")
+    """Crea un usuario administrador si no existe."""
+    with app.app_context():
+        # Check if admin user exists
+        admin = Usuario.query.filter_by(email="admin@gym.com").first()
+        if not admin:
+            print("👤 Creando usuario administrador...")
+            admin = Usuario(
+                nombre_usuario="admin",
+                email="admin@gym.com",
+                rol="admin",
+                nombre_completo="Administrador del Sistema"
+            )
+            admin.set_password("admin123")
+            db.session.add(admin)
+            db.session.commit()
+            print("✅ Usuario administrador creado con éxito.")
         else:
-            print("ℹ️  Usuario admin ya existe con contraseña segura")
+            print("ℹ️  El usuario administrador ya existe.")
 
 def create_memberships():
     """Crear membresías base"""
@@ -100,7 +98,8 @@ def create_sample_payments():
     for cliente in clientes[:3]:  # Solo los primeros 3 clientes
         pago = Pago(
             id_cliente=cliente.id_cliente,
-            monto=random.uniform(50, 120),
+            id_membresia=cliente.id_membresia,  # Añadir esta línea
+            monto_pagado=random.uniform(50, 120),
             comprobante="Sin comprobante",
             estado=random.choice(["Pendiente", "Confirmado"])
         )

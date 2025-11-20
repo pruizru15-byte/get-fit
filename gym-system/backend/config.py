@@ -18,6 +18,10 @@ class Config:
     JWT_SECRET_KEY = 'jwt-secret-string-super-seguro-para-getfit-2025'
     JWT_ACCESS_TOKEN_EXPIRES = timedelta(hours=24)  # Los tokens expiran en 24 horas
     JWT_ALGORITHM = 'HS256'
+    # Asegurar lectura por header Authorization: Bearer <token>
+    JWT_TOKEN_LOCATION = ["headers"]
+    JWT_HEADER_NAME = "Authorization"
+    JWT_HEADER_TYPE = "Bearer"
 
     # Configuración para la subida de archivos
     UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), 'gym', 'uploads')

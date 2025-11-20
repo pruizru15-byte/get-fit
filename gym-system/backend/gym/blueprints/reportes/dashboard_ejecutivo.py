@@ -36,8 +36,9 @@ def dashboard_ejecutivo():
         # === MÉTRICAS FINANCIERAS ===
         
         # Ingresos mes actual
+        # Sumar los montos realmente pagados (monto_pagado) para ingresos
         ingresos_mes_actual = db.session.query(
-            func.sum(Pago.monto)
+            func.sum(Pago.monto_pagado)
         ).filter(
             and_(
                 Pago.fecha_pago >= mes_actual_str,
@@ -47,7 +48,7 @@ def dashboard_ejecutivo():
         
         # Ingresos mes anterior
         ingresos_mes_anterior = db.session.query(
-            func.sum(Pago.monto)
+            func.sum(Pago.monto_pagado)
         ).filter(
             and_(
                 Pago.fecha_pago >= mes_anterior_str,
@@ -58,7 +59,7 @@ def dashboard_ejecutivo():
         
         # Ingresos año actual
         ingresos_año = db.session.query(
-            func.sum(Pago.monto)
+            func.sum(Pago.monto_pagado)
         ).filter(
             and_(
                 Pago.fecha_pago >= inicio_año_str,
@@ -67,11 +68,12 @@ def dashboard_ejecutivo():
         ).scalar() or 0
         
         # Pagos pendientes
+        # Sumar los montos pendientes sobre el campo correcto (monto_pendiente)
         pagos_pendientes = db.session.query(
-            func.sum(Pago.monto),
+            func.sum(Pago.monto_pendiente),
             func.count(Pago.id_pago)
         ).filter(Pago.estado == "Pendiente").first()
-        
+
         monto_pendiente = pagos_pendientes[0] or 0
         cantidad_pendiente = pagos_pendientes[1] or 0
         

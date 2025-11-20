@@ -7,6 +7,36 @@ import mimetypes
 
 descargar_comprobante_bp = Blueprint("descargar_comprobante", __name__)
 
+
+def _resolve_comprobante_path(comprobante_rel, upload_folder):
+    """Resuelve la ruta absoluta del comprobante probando varias ubicaciones.
+    Devuelve la ruta absoluta si existe, o None si no se encuentra.
+    """
+    if not comprobante_rel:
+        return None
+
+    # 1) Si es ruta absoluta y existe
+    if os.path.isabs(comprobante_rel) and os.path.exists(comprobante_rel):
+        return os.path.abspath(comprobante_rel)
+
+    # 2) Intentar como relativo a upload_folder
+    candidate = os.path.join(upload_folder, comprobante_rel)
+    if os.path.exists(candidate):
+        return os.path.abspath(candidate)
+
+    # 3) Intentar como relativo al cwd (la función save_upload guarda relativo a cwd)
+    candidate2 = os.path.join(os.getcwd(), comprobante_rel)
+    if os.path.exists(candidate2):
+        return os.path.abspath(candidate2)
+
+    # 4) Intentar usar solo el basename dentro de la carpeta 'comprobantes' del upload_folder
+    base = os.path.basename(comprobante_rel)
+    candidate3 = os.path.join(upload_folder, 'comprobantes', base)
+    if os.path.exists(candidate3):
+        return os.path.abspath(candidate3)
+
+    return None
+
 @descargar_comprobante_bp.get("/<int:id_pago>/comprobante")
 @jwt_required()
 def descargar_comprobante(id_pago):
@@ -24,20 +54,20 @@ def descargar_comprobante(id_pago):
         if not pago.comprobante:
             return jsonify({"error": "Este pago no tiene comprobante"}), 404
         
-        # Construir ruta completa del archivo
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', './gym/uploads/comprobantes')
-        file_path = os.path.join(upload_folder, pago.comprobante)
-        abs_path = os.path.abspath(file_path)
-        
-        # Verificar que el archivo existe
-        if not os.path.exists(abs_path):
+        # Construir ruta completa del archivo intentando varias resoluciones
+        upload_folder = current_app.config.get('UPLOAD_FOLDER', os.path.join(os.getcwd(), 'gym', 'uploads'))
+        abs_path = _resolve_comprobante_path(pago.comprobante, upload_folder)
+
+        if not abs_path:
             return jsonify({"error": "Archivo de comprobante no encontrado"}), 404
-        
+
         # Verificar que el archivo está dentro del directorio permitido (seguridad)
         upload_folder_abs = os.path.abspath(upload_folder)
         if not abs_path.startswith(upload_folder_abs):
-            return jsonify({"error": "Acceso denegado"}), 403
-        
+            # Permitir rutas relativas almacenadas que resuelvan dentro del uploads
+            if 'gym{}uploads'.format(os.sep) not in abs_path.replace('\\', os.sep):
+                return jsonify({"error": "Acceso denegado"}), 403
+
         # Obtener directorio y nombre del archivo
         directory, filename = os.path.split(abs_path)
         
@@ -67,34 +97,34 @@ def forzar_descarga_comprobante(id_pago):
         pago = Pago.query.get(id_pago)
         if not pago:
             return jsonify({"error": "Pago no encontrado"}), 404
-        
+
         if not pago.comprobante:
             return jsonify({"error": "Este pago no tiene comprobante"}), 404
-        
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', './gym/uploads/comprobantes')
-        file_path = os.path.join(upload_folder, pago.comprobante)
-        abs_path = os.path.abspath(file_path)
-        
-        if not os.path.exists(abs_path):
+
+        upload_folder = current_app.config.get('UPLOAD_FOLDER', os.path.join(os.getcwd(), 'gym', 'uploads'))
+        abs_path = _resolve_comprobante_path(pago.comprobante, upload_folder)
+
+        if not abs_path:
             return jsonify({"error": "Archivo de comprobante no encontrado"}), 404
-        
+
         upload_folder_abs = os.path.abspath(upload_folder)
         if not abs_path.startswith(upload_folder_abs):
-            return jsonify({"error": "Acceso denegado"}), 403
-        
+            if 'gym{}uploads'.format(os.sep) not in abs_path.replace('\\', os.sep):
+                return jsonify({"error": "Acceso denegado"}), 403
+
         directory, filename = os.path.split(abs_path)
-        
+
         # Generar nombre de descarga más descriptivo
         base_name, ext = os.path.splitext(filename)
         download_name = f"comprobante_pago_{id_pago}_{pago.fecha_pago}{ext}"
-        
+
         return send_from_directory(
-            directory, 
-            filename, 
+            directory,
+            filename,
             as_attachment=True,
             download_name=download_name
         )
-        
+
     except Exception as e:
         return jsonify({"error": f"Error al descargar comprobante: {str(e)}"}), 500
 
@@ -116,11 +146,10 @@ def info_comprobante(id_pago):
                 "mensaje": "Este pago no tiene comprobante"
             })
         
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', './gym/uploads/comprobantes')
-        file_path = os.path.join(upload_folder, pago.comprobante)
-        abs_path = os.path.abspath(file_path)
-        
-        file_exists = os.path.exists(abs_path)
+        upload_folder = current_app.config.get('UPLOAD_FOLDER', os.path.join(os.getcwd(), 'gym', 'uploads'))
+        abs_path = _resolve_comprobante_path(pago.comprobante, upload_folder)
+
+        file_exists = os.path.exists(abs_path) if abs_path else False
         file_size = os.path.getsize(abs_path) if file_exists else 0
         
         # Determinar tipo de archivo
@@ -155,29 +184,27 @@ def eliminar_comprobante(id_pago):
         pago = Pago.query.get(id_pago)
         if not pago:
             return jsonify({"error": "Pago no encontrado"}), 404
-        
+
         if not pago.comprobante:
-            return jsonify({"message": "Este pago no tiene comprobante"}), 200
-        
-        upload_folder = current_app.config.get('UPLOAD_FOLDER', './gym/uploads/comprobantes')
-        file_path = os.path.join(upload_folder, pago.comprobante)
-        abs_path = os.path.abspath(file_path)
-        
+            return jsonify({"error": "Este pago no tiene comprobante"}), 404
+
+        upload_folder = current_app.config.get('UPLOAD_FOLDER', os.path.join(os.getcwd(), 'gym', 'uploads'))
+        abs_path = _resolve_comprobante_path(pago.comprobante, upload_folder)
+
         # Eliminar archivo físico si existe
-        if os.path.exists(abs_path):
+        if abs_path and os.path.exists(abs_path):
             upload_folder_abs = os.path.abspath(upload_folder)
             if abs_path.startswith(upload_folder_abs):
                 os.remove(abs_path)
-        
+
         # Limpiar referencia en la base de datos
         pago.comprobante = None
         db.session.commit()
-        
+
         return jsonify({
             "message": "Comprobante eliminado exitosamente",
             "pago": pago.to_dict()
         })
-        
+
     except Exception as e:
-        db.session.rollback()
-        return jsonify({"error": f"Error al eliminar comprobante: {str(e)}"}), 500
+        return jsonify({"error": f"Error al obtener información: {str(e)}"}), 500

@@ -19,7 +19,7 @@ def test_auth_endpoints():
     print("2. Login Test:")
     login_data = {
         'email': 'admin@gym.local',
-        'password': 'admin123'
+        'password': 'tu_contraseña_segura_aqui'
     }
     
     try:

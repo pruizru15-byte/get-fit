@@ -6,8 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/css/membresia.css">
+  <link rel="stylesheet" href="assets/css/dashboard.css">
 </head>
 <body>
 
@@ -17,7 +18,7 @@
       <div>
         <div class="sidebar-header">
           <svg class="logo-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2" stroke="var(--brand-green)"></path><path d="M20 12h2" stroke="var(--brand-green)"></path><path d="M6 12h12" stroke="var(--brand-green)"></path><path d="M6 12v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2" stroke="var(--brand-green)"></path><path d="M6 12v2a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-2" stroke="var(--brand-green)"></path></svg>
-          <span class="logo-text">GET FIT</span>
+         <a href="dashboard.html"><span class="logo-text">GET FIT</span></a>
         </div>
         <nav class="sidebar-nav">
           <a href="clientes.html" class="nav-link">
@@ -54,6 +55,11 @@
     <main class="main-content">
       <h1>Membresías</h1>
       <p class="muted">Administra los planes disponibles (nombre, duración y precio).</p>
+
+      <!-- Resumen de membresías (tarjetas) -->
+      <section id="membResumenHost" class="shortcuts" style="margin-bottom:1rem">
+        <!-- Las tarjetas se cargarán dinámicamente aquí -->
+      </section>
 
       <!-- Formulario crear/editar -->
       <section class="card">
